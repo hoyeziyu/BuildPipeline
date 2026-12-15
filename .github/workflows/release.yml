@@ -1,0 +1,122 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Ensure Ninja
+        if: runner.os != 'Windows'
+        run: |
+          if ! command -v ninja >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y ninja-build
+            else
+              brew install ninja
+            fi
+          fi
+
+      - name: Enable MSVC environment (x64)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Set up vcpkg
+        uses: lukka/run-vcpkg@v11
+
+      - name: Configure CMake (Windows static release)
+        if: runner.os == 'Windows'
+        run: cmake --preset windows-static-release
+
+      - name: Configure CMake (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: cmake --preset release
+
+      - name: Build project (Windows)
+        if: runner.os == 'Windows'
+        run: cmake --build --preset windows-static-release
+
+      - name: Build project (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: cmake --build --preset release
+
+      - name: Run tests (Windows)
+        if: runner.os == 'Windows'
+        run: ctest --preset windows-static-release
+
+      - name: Run tests (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: ctest --preset release
+
+      - name: Package Development (Windows)
+        if: runner.os == 'Windows'
+        run: cpack --preset windows-static-dev-zip
+
+      - name: Package Development (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: cpack --preset dev-zip
+
+      - name: Package Application (Windows installer)
+        if: runner.os == 'Windows'
+        run: cpack --preset windows-release-installer
+
+      - name: Package Application (Linux/macOS archive)
+        if: runner.os != 'Windows'
+        run: cpack --preset app-tgz
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.os }}
+          path: |
+            build/release/Greeter-*.zip
+            build/release/Greeter-*.tar.gz
+            build/windows-static-release/Greeter-*.zip
+            build/windows-static-release/Greeter-*.msi
+            build/windows-static-release/Greeter-*.tar.gz
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Display artifact structure
+        run: find artifacts -type f
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Release ${{ github.ref_name }}
+          draft: true
+          prerelease: false
+          generate_release_notes: true
+          append_body: true
+          body: |
+            Automated release of ${{ github.ref_name }}.
+            Add a description to this draft.
+          files: |
+            artifacts/**/*.zip
+            artifacts/**/*.tar.gz
+            artifacts/**/*.msi

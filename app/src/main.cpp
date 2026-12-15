@@ -1,11 +1,3 @@
-#include <greeter/Greeter.h>  // Namespaced include
-#include <spdlog/spdlog.h>
+#include <app/run.h>
 
-#include <iostream>
-
-int main() {
-    std::cout << "Hello world";
-    std::cout << get_greeting();
-    spdlog::info(get_greeting());
-    return 0;
-}
+int main(int argc, char* argv[]) { return run_app(argc, argv); }

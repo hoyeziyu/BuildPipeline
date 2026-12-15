@@ -5,6 +5,6 @@
 std::string get_greeting();
 
 class Greeter {
-public:
-	std::string greet() const;
+   public:
+    std::string greet() const;
 };

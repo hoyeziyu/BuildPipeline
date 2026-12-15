@@ -2,66 +2,97 @@ name: C++ CI
 
 on:
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
 
 jobs:
   build-and-test:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        config: [debug, release]
-
-    runs-on: windows-latest
-
-    env:
-      VCPKG_ROOT: ${{ github.workspace }}/vendor/vcpkg
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Check out code
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          fetch-depth: 0
 
-      # vcpkg.json 的 builtin-baseline 需要 git 能解析该提交上的 versions/baseline.json；
-      # 子模块默认浅克隆时会出现 git show ... baseline.json 失败，需拉全历史或取消 shallow。
-      - name: Unshallow vcpkg submodule (for manifest baseline)
-        shell: bash
+      - name: Ensure Ninja
+        if: runner.os != 'Windows'
         run: |
-          cd vendor/vcpkg
-          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
-            git fetch --unshallow
+          if ! command -v ninja >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y ninja-build
+            else
+              brew install ninja
+            fi
           fi
 
-      # bootstrap-vcpkg 在 Windows 上会编译 vcpkg，需要先能用 MSVC
       - name: Enable MSVC environment (x64)
+        if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
 
-      - name: Bootstrap vcpkg
-        shell: cmd
-        run: vendor\vcpkg\bootstrap-vcpkg.bat
+      # vcpkg.json 的 builtin-baseline 由该 action 拉取，不再依赖 vendor 子模块的完整历史。
+      - name: Set up vcpkg
+        uses: lukka/run-vcpkg@v11
 
-      # 与 CMakePresets.json 一致：windows-msvc-release / release / dev-zip
-      - name: Configure CMake
-        run: cmake --preset windows-msvc-${{ matrix.config }}
+      - name: Configure CMake (Windows static release)
+        if: runner.os == 'Windows'
+        run: cmake --preset windows-static-release
 
-      - name: Build project
-        run: cmake --build --preset ${{ matrix.config }}
+      - name: Configure CMake (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: cmake --preset release
 
-      - name: Run tests
-        run: ctest --preset ${{ matrix.config }}
+      - name: Build project (Windows)
+        if: runner.os == 'Windows'
+        run: cmake --build --preset windows-static-release
 
-      - name: Package
-        if: matrix.config == 'release'
+      - name: Build project (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: cmake --build --preset release
+
+      - name: Run tests (Windows)
+        if: runner.os == 'Windows'
+        run: ctest --preset windows-static-release
+
+      - name: Run tests (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: ctest --preset release
+
+      - name: Package Development (Windows)
+        if: runner.os == 'Windows'
+        run: cpack --preset windows-static-dev-zip
+
+      - name: Package Development (Linux/macOS)
+        if: runner.os != 'Windows'
         run: cpack --preset dev-zip
 
-      # 在 CI 运行器上创建的任何文件都是临时的。作业完成后，虚拟机被销毁，所有文件丢失。为了保留作业的输出，我们需要使用工作流工件(artifacts)
-      # 工件artifacts是从工作流程运行中保存的文件或文件集合。作业完成后，你可以从 GitHub 上的工作流程摘要页面查看并下载其工件artifacts 
-      - name: Upload Package Artifact
-        if: matrix.config == 'release'
+      - name: Upload Development Package Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Greeter-Package-${{ matrix.os }}-${{ matrix.config}} 
-          path: build/msvc-release/Greeter-*-Development.zip
+          name: Greeter-Development-${{ matrix.os }}
+          path: |
+            build/release/Greeter-*-Development.zip
+            build/windows-static-release/Greeter-*-Development.zip
+          if-no-files-found: ignore
+
+      - name: Package Application (Windows installer)
+        if: runner.os == 'Windows'
+        run: cpack --preset windows-release-installer
+
+      - name: Package Application (Linux/macOS archive)
+        if: runner.os != 'Windows'
+        run: cpack --preset app-tgz
+
+      - name: Upload Application Package Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Greeter-Application-${{ matrix.os }}
+          path: |
+            build/windows-static-release/Greeter-*.msi
+            build/release/Greeter-*-Application.tar.gz
+            build/release/Greeter-*-SupportingFiles.tar.gz
+          if-no-files-found: ignore

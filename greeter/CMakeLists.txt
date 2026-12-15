@@ -50,6 +50,7 @@ install(
 
 install(DIRECTORY include/
   DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+  COMPONENT Development
   FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp"
 )
 
@@ -81,3 +82,15 @@ install(FILES
   DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/GreeterLib"
   COMPONENT Development
 )
+
+# Shared builds also ship the DLL/SO next to GreeterApp. Static builds have
+# no RUNTIME or LIBRARY file; the windows-static-release preset keeps this off.
+if(BUILD_SHARED_LIBS)
+  install(
+    TARGETS GreeterLib
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+      COMPONENT Application
+    LIBRARY DESTINATION ${CMAKE_INSTALL_BINDIR}
+      COMPONENT Application
+  )
+endif()

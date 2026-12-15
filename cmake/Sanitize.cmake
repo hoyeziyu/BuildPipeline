@@ -15,6 +15,7 @@ else()
   set(SANITIZE_FLAGS
     "$<${SANITIZE_CONDITION}:-fsanitize=address>"
     "$<${SANITIZE_CONDITION}:-fno-omit-frame-pointer>"
+    "$<${SANITIZE_CONDITION}:-O0>"
     "$<${SANITIZE_CONDITION}:-g>"
   )
 endif()

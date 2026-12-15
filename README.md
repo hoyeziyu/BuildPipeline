@@ -1,49 +1,73 @@
 # BuildPipeline
-cmake构建流程，实现完整的配置树、构建树、安装树的构建流程，支持vcpkg依赖库的集成。
-```
-新增submodule的命令：
-	git submodule add https://github.com/microsoft/vcpkg vendor/vcpkg
-```
 
-1.进入vendor/vcpkg目录，执行以下命令安装依赖库：
-```
-运行 vcpkg 附带的 bootstrap-vcpkg.bat 文件以完成设置
-bootstrap-vcpkg.bat
-```
+按 [Managing C++ Projects Using CMake](https://www.studyplan.dev/cmake) 做的 Greeter 练习。课程一共 61 课。这个仓库原先做到第 59 课（在 GitHub Actions 里打开发者 ZIP 包）。第 60 课的安装包和第 61 课的 GitHub Release 已经补上。学习记录在 [docs/学习笔记.md](docs/学习笔记.md)。
 
-2.设置 CMAKE_TOOLCHAIN_FILE 变量指向 vcpkg 在安装目录中
-提供的变量 vendor/vcpkg/scripts/buildsystems/vcpkg.cmake
-（也可以使用系统环境变量PATH来指定 vcpkg 的安装目录。）
+## 课程收尾时实际跑过的命令
 
-3.修改CMakePresets.json中的testPresets中sanitize的PATH变量，指向
-加载 MSVC 的 ASan 运行时动态库的具体位置
-```
-通常是clang_rt.asan_dynamic-x86_64.dll的位置：
-where /r "D:\Apps\vs2022\path" clang_rt.asan_dynamic-x86_64.dll
-```
+在 Linux 上用 Ninja。没有 vcpkg 时，CMake 使用系统里的 spdlog、GTest 和 benchmark。
 
-4.安装“LLVM 工具，选择安装"C++ Clang Compiler for Windows".
 ```
-验证是否安装成功：
-clang-format --version
-```
-
-配置命令:
-```
-cmake --preset=windows-msvc-debug
-```
-构建命令:
-```
-cmake --build --preset=windows-msvc-debug
-```
-测试命令:
-```
-ctest --preset=sanitize
-```
-
-5.打包固定流程
-```
-cmake --preset windows-msvc-release
+cmake --preset release
 cmake --build --preset release
+ctest --preset release
 cpack --preset dev-zip
+cpack --preset app-tgz
 ```
+
+产物在 `build/release/`：
+
+- `Greeter-1.0-Linux-Development.zip`：库、头文件、CMake 包配置
+- `Greeter-1.0-Linux-Application.tar.gz`：`GreeterApp`，以及它依赖的 spdlog/fmt 动态库
+- `Greeter-1.0-Linux-SupportingFiles.tar.gz`：`Documentation.pdf`
+
+用开发包验证 `find_package`：
+
+```
+cmake --install build/release --prefix /tmp/greeter-prefix --component Development
+cmake -S examples/consumer -B /tmp/consumer-build -DCMAKE_PREFIX_PATH=/tmp/greeter-prefix
+cmake --build /tmp/consumer-build
+/tmp/consumer-build/consume
+```
+
+Windows 安装包（`.msi`）用 WiX，只能在装了 Visual Studio 的 Windows 上生成，CI 的 `windows-latest` 会跑这一步：
+
+```
+cmake --preset windows-static-release
+cmake --build --preset windows-static-release
+ctest --preset windows-static-release
+cpack --preset windows-static-dev-zip
+cpack --preset windows-release-installer
+```
+
+推送 `v*` 标签会触发 `.github/workflows/release.yml`，三个系统打包后起草一个 GitHub Release。例如：
+
+```
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+## Windows 本机（MSVC + vcpkg 子模块）
+
+```
+git submodule update --init vendor/vcpkg
+vendor\vcpkg\bootstrap-vcpkg.bat
+```
+
+`CMakePresets.json` 里的 Windows 预设把 `CMAKE_TOOLCHAIN_FILE` 指到 `vendor/vcpkg/scripts/buildsystems/vcpkg.cmake`。
+
+`ctest --preset sanitize` 的 `PATH` 需要能找到 `clang_rt.asan_dynamic-x86_64.dll`。当前写的是本机 VS 目录，换机器时改 `CMakePresets.json` 里 sanitize 测试预设的 `PATH`。
+
+```
+cmake --preset windows-msvc-debug
+cmake --build --preset windows-msvc-debug
+ctest --preset windows-msvc-debug
+```
+
+格式化：
+
+```
+cmake --preset format
+cmake --build --preset format
+```
+
+需要本机有 `clang-format`。

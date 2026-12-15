@@ -9,8 +9,11 @@ find_program(CLANG_FORMAT_EXE clang-format) # REQUIRED
 function(add_clang_format)
   # Copy all arguments into a variable
   set(FORMAT_TARGETS ${ARGV})
-  
-  foreach(target IN LISTS FORMAT_TARGETS)   
+  # Collected across every target. Resetting this inside the loop
+  # would format only the last target passed to the function.
+  set(ALL_SOURCES)
+
+  foreach(target IN LISTS FORMAT_TARGETS)
     # Skip this argument if it is not the name of a target
     if(NOT TARGET ${target})
       message(WARNING
@@ -32,7 +35,6 @@ function(add_clang_format)
       list(APPEND current_target_files ${header_set_files})
     endforeach()
     
-    set(ALL_SOURCES)
     foreach(file IN LISTS current_target_files)
       if(IS_ABSOLUTE ${file} AND EXISTS ${file})
         list(APPEND ALL_SOURCES ${file})

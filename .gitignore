@@ -2,6 +2,8 @@
 .vs/
 out/
 build/
+greeter/install/
 
 # Files
 *.user
+app_log.txt

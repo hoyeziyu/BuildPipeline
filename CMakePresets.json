@@ -2,6 +2,41 @@
   "version": 6,
   "configurePresets": [
     {
+      "name": "ninja-base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}"
+    },
+    {
+      "name": "debug",
+      "inherits": "ninja-base",
+      "displayName": "Debug (Ninja)",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "release",
+      "inherits": "ninja-base",
+      "displayName": "Release (Ninja)",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "linux-sanitize",
+      "inherits": "ninja-base",
+      "displayName": "Address Sanitizer (Ninja)",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Sanitize"
+      }
+    },
+    {
+      "name": "format",
+      "inherits": "ninja-base",
+      "displayName": "clang-format"
+    },
+    {
       "name": "base",
       "hidden": true,
       "generator": "Visual Studio 17 2022",
@@ -30,9 +65,21 @@
       }
     },
     {
+      "name": "windows-static-release",
+      "inherits": "windows-msvc-release",
+      "displayName": "Windows MSVC x64 static Release",
+      "binaryDir": "${sourceDir}/build/windows-static-release",
+      "cacheVariables": {
+        "BUILD_SHARED_LIBS": "OFF",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded",
+        "CMAKE_EXE_LINKER_FLAGS": "/INCREMENTAL:NO",
+        "VCPKG_TARGET_TRIPLET": "x64-windows-static"
+      }
+    },
+    {
       "name": "sanitize",
       "inherits": "base",
-      "displayName": "Address Sanitizer (ASan)",
+      "displayName": "Address Sanitizer (ASan, MSVC)",
       "binaryDir": "${sourceDir}/build/sanitize",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Sanitize",
@@ -40,61 +87,146 @@
         "CMAKE_CXX_FLAGS": "/fsanitize=address /Zi",
         "CMAKE_EXE_LINKER_FLAGS": "/INCREMENTAL:NO"
       }
-    },
-    {
-      "name": "format",
-      "binaryDir": "${sourceDir}/build/format"
     }
   ],
   "buildPresets": [
     {
       "name": "debug",
-      "configurePreset": "windows-msvc-debug",
-      "configuration": "Debug"
+      "configurePreset": "debug"
     },
     {
       "name": "release",
-      "configurePreset": "windows-msvc-release",
-      "configuration": "Release"
+      "configurePreset": "release"
     },
     {
-      "name": "sanitize",
-      "configurePreset": "sanitize"
+      "name": "linux-sanitize",
+      "configurePreset": "linux-sanitize"
     },
     {
       "name": "format",
       "configurePreset": "format",
-      "targets": [
-        "format"
-      ]
+      "targets": ["format"]
+    },
+    {
+      "name": "windows-msvc-debug",
+      "configurePreset": "windows-msvc-debug",
+      "configuration": "Debug"
+    },
+    {
+      "name": "windows-msvc-release",
+      "configurePreset": "windows-msvc-release",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-static-release",
+      "configurePreset": "windows-static-release",
+      "configuration": "Release"
+    },
+    {
+      "name": "sanitize",
+      "configurePreset": "sanitize",
+      "configuration": "Debug"
     }
   ],
   "testPresets": [
     {
       "name": "debug",
-      "displayName": "Run All Tests",
-      "configurePreset": "windows-msvc-debug",
+      "displayName": "Run unit tests (Debug)",
+      "configurePreset": "debug",
       "output": {
         "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "benchmark|asan-demo"
+        }
       }
     },
     {
       "name": "release",
-      "displayName": "Run All Tests (Release)",
+      "displayName": "Run unit tests (Release)",
+      "configurePreset": "release",
+      "output": {
+        "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "benchmark|asan-demo"
+        }
+      }
+    },
+    {
+      "name": "linux-sanitize",
+      "displayName": "Run unit tests (ASan, Ninja)",
+      "configurePreset": "linux-sanitize",
+      "output": {
+        "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "benchmark|asan-demo"
+        }
+      },
+      "environment": {
+        "ASAN_OPTIONS": "detect_stack_use_after_return=1:symbolize=1:check_initialization_order=1"
+      }
+    },
+    {
+      "name": "windows-msvc-debug",
+      "displayName": "Run unit tests (Windows Debug)",
+      "configurePreset": "windows-msvc-debug",
+      "configuration": "Debug",
+      "output": {
+        "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "benchmark|asan-demo"
+        }
+      }
+    },
+    {
+      "name": "windows-msvc-release",
+      "displayName": "Run unit tests (Windows Release)",
       "configurePreset": "windows-msvc-release",
       "configuration": "Release",
       "output": {
         "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "benchmark|asan-demo"
+        }
+      }
+    },
+    {
+      "name": "windows-static-release",
+      "displayName": "Run unit tests (Windows static Release)",
+      "configurePreset": "windows-static-release",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "benchmark|asan-demo"
+        }
       }
     },
     {
       "name": "sanitize",
       "configurePreset": "sanitize",
+      "configuration": "Debug",
       "output": {
         "outputOnFailure": true
       },
+      "filter": {
+        "exclude": {
+          "label": "benchmark|asan-demo"
+        }
+      },
       "environment": {
-        "PATH": "D:/Apps/vs2022/path/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64;$PENv{PATH}",
+        "PATH": "D:/Apps/vs2022/path/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64;$penv{PATH}",
         "ASAN_OPTIONS": "detect_stack_use_after_return=1:symbolize=1:check_initialization_order=1"
       }
     }
@@ -102,8 +234,7 @@
   "packagePresets": [
     {
       "name": "package-base",
-      "configurePreset": "windows-msvc-release",
-      "configurations": ["Release"],
+      "configurePreset": "release",
       "description": "The Greeter Library",
       "vendorName": "hingeHoy.dev",
       "variables": {
@@ -114,11 +245,54 @@
       "name": "dev-zip",
       "displayName": "Developer Archive (ZIP)",
       "inherits": "package-base",
-      "generators": [
-        "ZIP"
-      ],
+      "generators": ["ZIP"],
       "variables": {
         "CPACK_COMPONENTS_ALL": "Development"
+      }
+    },
+    {
+      "name": "app-tgz",
+      "displayName": "Application Archive (TGZ)",
+      "inherits": "package-base",
+      "generators": ["TGZ"],
+      "variables": {
+        "CPACK_COMPONENTS_ALL": "Application;Documentation"
+      }
+    },
+    {
+      "name": "windows-static-dev-zip",
+      "displayName": "Developer Archive from the static MSVC release tree",
+      "configurePreset": "windows-static-release",
+      "configurations": ["Release"],
+      "generators": ["ZIP"],
+      "vendorName": "hingeHoy.dev",
+      "variables": {
+        "CPACK_PACKAGE_CONTACT": "https://github.com/hoyeziyu/BuildPipeline",
+        "CPACK_COMPONENTS_ALL": "Development"
+      }
+    },
+    {
+      "name": "windows-dev-zip",
+      "displayName": "Developer Archive from the MSVC release tree",
+      "configurePreset": "windows-msvc-release",
+      "configurations": ["Release"],
+      "generators": ["ZIP"],
+      "vendorName": "hingeHoy.dev",
+      "variables": {
+        "CPACK_PACKAGE_CONTACT": "https://github.com/hoyeziyu/BuildPipeline",
+        "CPACK_COMPONENTS_ALL": "Development"
+      }
+    },
+    {
+      "name": "windows-release-installer",
+      "displayName": "Windows Installer (MSI)",
+      "configurePreset": "windows-static-release",
+      "configurations": ["Release"],
+      "generators": ["WIX"],
+      "vendorName": "hingeHoy.dev",
+      "variables": {
+        "CPACK_PACKAGE_CONTACT": "https://github.com/hoyeziyu/BuildPipeline",
+        "CPACK_COMPONENTS_ALL": "Application;Documentation"
       }
     }
   ]
