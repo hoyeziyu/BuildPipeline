@@ -41,7 +41,7 @@ cpack --preset windows-release-installer
 
 GitHub 的 `windows-latest` 已经没有 Visual Studio 17 生成器。CI 在 MSVC 环境里用 Ninja 预设 `ci-windows-static-release`，工具链指向 `lukka/run-vcpkg` 提供的 `VCPKG_ROOT`，再执行 `cpack --preset ci-windows-release-installer`。
 
-推送 `v*` 标签会触发 `.github/workflows/release.yml`，三个系统打包后起草一个 GitHub Release。例如：
+推送 `v*` 标签会触发 `.github/workflows/release.yml`。三个系统打包后，GitHub 会建一个同名的 Release：上面是这一版的说明，下面是 zip、tar.gz 和 msi。例如：
 
 ```
 git tag v1.0.0

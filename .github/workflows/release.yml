@@ -107,6 +107,7 @@ jobs:
 
   release:
     needs: build
+    if: ${{ always() && (needs.build.result == 'success' || needs.build.result == 'failure' || needs.build.result == 'cancelled') }}
     runs-on: ubuntu-latest
     steps:
       - name: Download all build artifacts
@@ -120,14 +121,18 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Release ${{ github.ref_name }}
-          draft: true
+          name: ${{ github.ref_name }}
+          draft: false
           prerelease: false
-          generate_release_notes: true
-          append_body: true
+          generate_release_notes: false
           body: |
-            Automated release of ${{ github.ref_name }}.
-            Add a description to this draft.
+            Greeter ${{ github.ref_name }}
+
+            同名 tag 把这次提交固定成一个版本。这一页是这个版本的说明和安装包。
+
+            - Development：库、头文件和 CMake 包配置
+            - Application：GreeterApp。Linux 和 macOS 是 tar.gz，Windows 是 MSI
+            - SupportingFiles：Documentation.pdf
           files: |
             artifacts/**/*.zip
             artifacts/**/*.tar.gz
