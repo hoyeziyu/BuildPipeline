@@ -77,6 +77,19 @@
       }
     },
     {
+      "name": "ci-windows-static-release",
+      "displayName": "CI Windows static Release (Ninja + MSVC)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/windows-static-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "BUILD_SHARED_LIBS": "OFF",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded",
+        "VCPKG_TARGET_TRIPLET": "x64-windows-static"
+      }
+    },
+    {
       "name": "sanitize",
       "inherits": "base",
       "displayName": "Address Sanitizer (ASan, MSVC)",
@@ -121,6 +134,10 @@
       "name": "windows-static-release",
       "configurePreset": "windows-static-release",
       "configuration": "Release"
+    },
+    {
+      "name": "ci-windows-static-release",
+      "configurePreset": "ci-windows-static-release"
     },
     {
       "name": "sanitize",
@@ -190,6 +207,19 @@
       "displayName": "Run unit tests (Windows Release)",
       "configurePreset": "windows-msvc-release",
       "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "benchmark|asan-demo"
+        }
+      }
+    },
+    {
+      "name": "ci-windows-static-release",
+      "displayName": "Run unit tests (CI Windows static Release)",
+      "configurePreset": "ci-windows-static-release",
       "output": {
         "outputOnFailure": true
       },
@@ -281,6 +311,28 @@
       "variables": {
         "CPACK_PACKAGE_CONTACT": "https://github.com/hoyeziyu/BuildPipeline",
         "CPACK_COMPONENTS_ALL": "Development"
+      }
+    },
+    {
+      "name": "ci-windows-static-dev-zip",
+      "displayName": "Developer Archive from the CI static Ninja tree",
+      "configurePreset": "ci-windows-static-release",
+      "generators": ["ZIP"],
+      "vendorName": "hingeHoy.dev",
+      "variables": {
+        "CPACK_PACKAGE_CONTACT": "https://github.com/hoyeziyu/BuildPipeline",
+        "CPACK_COMPONENTS_ALL": "Development"
+      }
+    },
+    {
+      "name": "ci-windows-release-installer",
+      "displayName": "Windows Installer from the CI static Ninja tree",
+      "configurePreset": "ci-windows-static-release",
+      "generators": ["WIX"],
+      "vendorName": "hingeHoy.dev",
+      "variables": {
+        "CPACK_PACKAGE_CONTACT": "https://github.com/hoyeziyu/BuildPipeline",
+        "CPACK_COMPONENTS_ALL": "Application;Documentation"
       }
     },
     {

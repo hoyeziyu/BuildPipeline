@@ -41,13 +41,30 @@ include(GNUInstallDirs)
 # out; a dependency that also matches an include regex is kept.
 # DLL platforms install those dependencies with the RUNTIME group. Linux and
 # macOS install them with the LIBRARY group.
-install(
-  TARGETS GreeterApp
-  RUNTIME_DEPENDENCIES
-    PRE_INCLUDE_REGEXES [[.*fmt.*]] [[.*spdlog.*]]
-    PRE_EXCLUDE_REGEXES [[.*]]
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-    COMPONENT Application
-  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    COMPONENT Application
-)
+# Apple also requires a FRAMEWORK destination whenever RUNTIME_DEPENDENCIES
+# is set, even when this executable has no frameworks of its own.
+if(APPLE)
+  install(
+    TARGETS GreeterApp
+    RUNTIME_DEPENDENCIES
+      PRE_INCLUDE_REGEXES [[.*fmt.*]] [[.*spdlog.*]]
+      PRE_EXCLUDE_REGEXES [[.*]]
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+      COMPONENT Application
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+      COMPONENT Application
+    FRAMEWORK DESTINATION ${CMAKE_INSTALL_LIBDIR}
+      COMPONENT Application
+  )
+else()
+  install(
+    TARGETS GreeterApp
+    RUNTIME_DEPENDENCIES
+      PRE_INCLUDE_REGEXES [[.*fmt.*]] [[.*spdlog.*]]
+      PRE_EXCLUDE_REGEXES [[.*]]
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+      COMPONENT Application
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+      COMPONENT Application
+  )
+endif()

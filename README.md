@@ -29,7 +29,7 @@ cmake --build /tmp/consumer-build
 /tmp/consumer-build/consume
 ```
 
-Windows 安装包（`.msi`）用 WiX，只能在装了 Visual Studio 的 Windows 上生成，CI 的 `windows-latest` 会跑这一步：
+本机如果装的是 Visual Studio 2022，用多配置预设：
 
 ```
 cmake --preset windows-static-release
@@ -38,6 +38,8 @@ ctest --preset windows-static-release
 cpack --preset windows-static-dev-zip
 cpack --preset windows-release-installer
 ```
+
+GitHub 的 `windows-latest` 已经没有 Visual Studio 17 生成器。CI 在 MSVC 环境里用 Ninja 预设 `ci-windows-static-release`，工具链指向 `lukka/run-vcpkg` 提供的 `VCPKG_ROOT`，再执行 `cpack --preset ci-windows-release-installer`。
 
 推送 `v*` 标签会触发 `.github/workflows/release.yml`，三个系统打包后起草一个 GitHub Release。例如：
 
